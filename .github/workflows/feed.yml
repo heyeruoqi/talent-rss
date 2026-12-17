@@ -1,6 +1,10 @@
 name: Talent RSS
 on:
   workflow_dispatch:
+    inputs:
+      only_projects:
+        type: boolean
+        default: false
   schedule:
     - cron: '17 * * * *'
 concurrency: talent-rss
@@ -27,7 +31,7 @@ jobs:
         env:
           GRAD_MONTH: ${{ vars.GRAD_MONTH }}
         run: |
-          if [[ "${{ github.event_name }}" == "schedule" && $(date -u +%H) != @(00|06|12) ]]; then export FULL=no; fi
+          if [[ "${{ inputs.only_projects }}" == "true" || "${{ github.event_name }}" == "schedule" && $(date -u +%H) != @(00|06|12) ]]; then export FULL=no; fi
           python feed.py
       - uses: actions/upload-pages-artifact@v3
         with:

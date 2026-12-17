@@ -65,7 +65,9 @@ if os.getenv('FULL','yes')=='yes' or not (cache/'directory').exists():
  write('directory',directory)
 else:directory=read('directory')
 projects={u:tuple(v) for u,v in read('projects').items() if (TODAY-dt.date.fromisoformat(v[0])).days<=100}
-projects.update(collect());write('projects',projects)
+projects.update(collect())
+projects={u:v for u,v in projects.items() if not re.search('报告题目|申报策略|专题讲座|申报培训',v[2])}
+write('projects',projects)
 rows.update(projects)
 def sortkey(kv):
  u,(d,n,t,s,r)=kv
