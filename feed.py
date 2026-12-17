@@ -58,7 +58,7 @@ for file,only in [('all',False),('major',True)]:
  for link,(date,name,title,summary,related) in sorted(rows.items(),key=rank):
   if only and not related:continue
   item=E.SubElement(c,'item')
-  put(item,'title','【'+name+'】'+re.sub('^(中国科学院自然科学史研究所|中国科学院声学研究所|山西大学|太原市)','',title))
+  put(item,'title','【'+name+'】'+title.removeprefix(name))
   put(item,'description',date+' · '+summary);put(item,'link',link);put(item,'guid',link+'#institution')
   put(item,'pubDate',eu.format_datetime(dt.datetime.fromisoformat(date+'T00:00:00+08:00')))
  if not rows:raise RuntimeError('无可用条目，保留上次部署')
@@ -93,5 +93,6 @@ cards=[]
 for url,(date,name,title,summary,_) in sorted(rows.items(),key=rank):
  cards.append(f'<article><small>{escape(name)}　·　{date}</small><h2>{escape(title)}</h2><p>{escape(summary)}</p><a href="{escape(url,quote=True)}">阅读官网原文 ↗</a></article>')
 Path('public/index.html').write_text("""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>博士与高层次人才招聘</title><style>body{margin:0 auto;padding:36px 20px;max-width:640px;background:#f5f4ec;color:#183633;font:16px/1.8 system-ui}h1{font: bold 28px serif}h2{font-size:20px;line-height:1.5}small{color:#586861}article{background:white;border-radius:18px;padding:22px;margin:20px 0}a{display:inline-block;padding:9px 16px;background:#15584d;color:white;border-radius:24px;text-decoration:none}p{overflow-wrap:anywhere}</style><main><small>研究与招聘　/　专业简报</small><h1>博士与高层次人才招聘</h1><small>更新于北京时间 """+now.astimezone(dt.timezone(dt.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M')+'</small>'+''.join(cards)+directory+'<small>综合招聘不保证专业对口。报名时间与专业要求以原公告为准。</small></main></html>',encoding='utf8')
+
 
 
