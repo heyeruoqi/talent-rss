@@ -20,7 +20,7 @@ rows={}
 for link,record in json.loads(Path('fallback.json').read_text(encoding='utf8')).items():
  if '含理学门类' in record[2] and dt.date.today()>dt.date(2026,12,18 if '12月18日' in record[3] else 31):continue
  if (dt.date.today()-dt.date.fromisoformat(record[0])).days<=365:rows[link]=tuple(record)
-from opportunities import collect,TODAY
+from opportunities import collect,TODAY,visible
 from schools import scan,provincial,rank
 import os
 cache=Path('state');cache.mkdir(exist_ok=True)
@@ -66,12 +66,12 @@ if os.getenv('FULL','yes')=='yes' or not (cache/'directory').exists():
 else:directory=read('directory')
 projects={u:tuple(v) for u,v in read('projects').items() if (TODAY-dt.date.fromisoformat(v[0])).days<=100}
 projects.update(collect())
-projects={u:v for u,v in projects.items() if not re.search('报告题目|申报策略|专题讲座|申报培训',v[2])}
+projects={u:v for u,v in projects.items() if visible(u,v) and not re.search('报告题目|申报策略|专题讲座|申报培训',v[2])}
 write('projects',projects)
 rows.update(projects)
 def sortkey(kv):
  u,(d,n,t,s,r)=kv
- return ('已截止' in t,-int(d.replace('-','')),0 if u in projects else 1,rank(kv))
+ return ('已截止' in t,0 if u in projects else 1,-int(d.replace('-','')),0 if u in projects else 1,rank(kv))
 def note(u,v):
  d,n,t,s,r=v
  if u in projects or '已截止' in t:return s
@@ -97,7 +97,7 @@ for file,only in [('all',False),('major',True),('projects',False)]:
 
  base='https://heyeruoqi.github.io/talent-rss/'+file
  now=dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
- put(c,'language','zh-CN');put(c,'ttl','60')
+ put(c,'language','zh-CN');put(c,'ttl','20')
  put(c,'lastBuildDate',eu.format_datetime(now,usegmt=True))
  for i in c.findall('item'):
   pd=i.find('pubDate')

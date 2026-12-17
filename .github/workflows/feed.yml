@@ -6,7 +6,9 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '17 * * * *'
+    - cron: '7 0,6,12 * * *'
+    - cron: '27,47 * * * *'
+    - cron: '7 1-5,7-11,13-23 * * *'
 concurrency: talent-rss
 permissions:
   contents: read
@@ -31,7 +33,7 @@ jobs:
         env:
           GRAD_MONTH: ${{ vars.GRAD_MONTH }}
         run: |
-          if [[ "${{ inputs.only_projects }}" == "true" || "${{ github.event_name }}" == "schedule" && $(date -u +%H) != @(00|06|12) ]]; then export FULL=no; fi
+          if [[ "${{ inputs.only_projects }}" == "true" || ( "${{ github.event_name }}" == "schedule" && "${{ github.event.schedule }}" != "7 0,6,12 * * *" ) ]]; then export FULL=no; fi
           python feed.py
       - uses: actions/upload-pages-artifact@v3
         with:
