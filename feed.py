@@ -10,7 +10,7 @@ src=[
 ('太原人社','https://rsj.taiyuan.gov.cn/tzgg.html','tz.html'),
 ('太原政策','https://rsj.taiyuan.gov.cn/gsgg.html','policy.html')]
 def load(url,file=None):
- data=Path(file).read_bytes() if file and '--sample' in sys.argv else subprocess.check_output(['curl','-fsSL','--max-time','16','--retry','1',url])
+ data=Path(file).read_bytes() if file and '--sample' in sys.argv else subprocess.check_output(['curl','-fsSL','--max-time','10','--retry','0',url])
  return BeautifulSoup(data.decode('utf8'),'html.parser')
 def topics(text):
  text=re.sub(r'水声(?:学)?(?:史|测量|信号处理)?|超声(?:学)?(?:史|测量|信号处理)?','',text)
@@ -60,6 +60,30 @@ for file,only in [('all',False),('major',True)]:
   put(item,'description',date+' · '+summary);put(item,'link',link);put(item,'guid',link)
   put(item,'pubDate',eu.format_datetime(dt.datetime.fromisoformat(date+'T00:00:00+08:00')))
  if not c.findall('item'):raise RuntimeError('无可用条目，保留上次部署')
- E.ElementTree(root).write('public/'+file+'.xml',encoding='UTF-8',xml_declaration=True)
 
-
+ base='https://heyeruoqi.github.io/talent-rss/'+file
+ now=dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+ put(c,'language','zh-CN')
+ put(c,'lastBuildDate',eu.format_datetime(now,usegmt=True))
+ for i in c.findall('item'):
+  pd=i.find('pubDate')
+  pd.text=eu.format_datetime(eu.parsedate_to_datetime(pd.text).astimezone(dt.timezone.utc),usegmt=True)
+ def save(node,suffix):
+  E.indent(node)
+  Path('public/'+file+suffix).write_text('<?xml version="1.0" encoding="UTF-8"?>\n'+E.tostring(node,encoding='unicode')+'\n',encoding='utf-8')
+ save(root,'.xml')
+ save(root,'.rss')
+ atom=E.Element('feed',xmlns='http://www.w3.org/2005/Atom')
+ put(atom,'title',c.findtext('title'))
+ put(atom,'id',base+'.atom')
+ put(atom,'updated',now.isoformat())
+ put(E.SubElement(atom,'author'),'name','人才公告索引')
+ E.SubElement(atom,'link',href=base+'.atom',rel='self',type='application/atom+xml')
+ for i in c.findall('item'):
+  entry=E.SubElement(atom,'entry')
+  put(entry,'title',i.findtext('title'))
+  put(entry,'id',i.findtext('guid'))
+  E.SubElement(entry,'link',href=i.findtext('link'),rel='alternate')
+  put(entry,'updated',eu.parsedate_to_datetime(i.findtext('pubDate')).isoformat())
+  put(entry,'summary',i.findtext('description'))
+ save(atom,'.atom')
