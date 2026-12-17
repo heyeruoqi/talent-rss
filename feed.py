@@ -81,26 +81,44 @@ def note(u,v):
  if grad and d[:7]<=grad:return '核实是否接收应届博士及双证期限。'+s
  return s
 Path('public').mkdir(exist_ok=True)
-for file,only in [('all',False),('major',True),('projects',False)]:
+from rotation import choose
+issue,group=choose(rows,projects,read,write)
+for file,only in [('all',False),('full',False),('major',True),('projects',False)]:
  root=E.Element('rss',version='2.0');c=E.SubElement(root,'channel')
  def put(p,t,v):E.SubElement(p,t).text=v
  put(c,'title','科学技术史与声学 · 专业公告' if only else ('文化课题与产学研' if file=='projects' else '山西博士招聘与文化课题'));put(c,'link','https://heyeruoqi.github.io/talent-rss/');put(c,'description','官网公告索引，含往期公告，不表示仍在报名')
  for link,(date,name,title,summary,related) in sorted(rows.items(),key=sortkey):
+  if file=='all' and link not in group:continue
   if file=='projects' and link not in projects:continue
   if only and (not related or link in projects):continue
   summary=note(link,rows[link])
   item=E.SubElement(c,'item')
   put(item,'title','【'+name+'】'+title.removeprefix(name))
-  put(item,'description',date+' · '+summary);put(item,'link',link);put(item,'guid',link+'#institution')
+  put(item,'description',date+' · '+summary)
+  put(item,'link',link)
+  guid=link+'#institution'
+  if file=='all':
+   guid=link+'#brief-'+str(issue)
+   item.find('description').text=summary+'（原公告 '+date+'）'
+  put(item,'guid',guid)
   put(item,'pubDate',eu.format_datetime(dt.datetime.fromisoformat(date+'T00:00:00+08:00')))
  if not rows:raise RuntimeError('无可用条目，保留上次部署')
 
  base='https://heyeruoqi.github.io/talent-rss/'+file
  now=dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+ if file=='all':
+  c.find('title').text='眼镜三条简报'
+  c.find('description').text='每期轮换三条，发布时间为简报时间，原公告日期见摘要。'
+  items=c.findall('item')
+  for i in items:c.remove(i)
+  for i in sorted(items,key=lambda x:group.index(x.findtext('link'))):c.append(i)
  put(c,'language','zh-CN');put(c,'ttl','20')
  put(c,'lastBuildDate',eu.format_datetime(now,usegmt=True))
  for i in c.findall('item'):
   pd=i.find('pubDate')
+  if file=='all':
+   pd.text=eu.format_datetime(dt.datetime.fromtimestamp(issue*1200-group.index(i.findtext('link')),dt.timezone.utc),usegmt=True)
+   continue
   pd.text=eu.format_datetime(eu.parsedate_to_datetime(pd.text).astimezone(dt.timezone.utc),usegmt=True)
  def save(node,suffix):
   E.indent(node)
