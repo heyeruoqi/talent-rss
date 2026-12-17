@@ -44,22 +44,23 @@ for name,url,file in src:
    if len(t)<10 or re.search('研究所简介|研究方向包括|特色研究方向|主要研究领域|体育|水声|水下|超声|舰船|学院简介|联系人',t):continue
    if topics(t) and re.search('专业|学位|招聘|研究方向|岗位|博士|硕士|要求|从事|招收|人才引进',t):lines.append(t[:135])
   related=bool(lines)
-  if not related and re.search('招聘.*博士|高层次人才|人才引进|博士后.*招聘',title):
-   lines=[t[:110] for t in (' '.join(el.stripped_strings) for el in article.select('p')) if re.search('报名时间|招聘人数|招聘.*名|招聘.*人。|申请截止',t)][:2]
-  if not lines:continue
+  if not related:continue
   rows[link]=(date,name,title,'。'.join(dict.fromkeys(lines))[:220],related)
+from schools import scan,provincial,rank
+rows.update(provincial(3))
+directory=scan(rows)
 Path('public').mkdir(exist_ok=True)
 for file,only in [('all',False),('major',True)]:
  root=E.Element('rss',version='2.0');c=E.SubElement(root,'channel')
  def put(p,t,v):E.SubElement(p,t).text=v
  put(c,'title','科学技术史与声学 · 专业公告' if only else '博士与高层次人才招聘');put(c,'link','https://heyeruoqi.github.io/talent-rss/');put(c,'description','官网公告索引，含往期公告，不表示仍在报名')
- for link,(date,name,title,summary,related) in sorted(rows.items(),key=lambda x:x[1][0],reverse=True):
+ for link,(date,name,title,summary,related) in sorted(rows.items(),key=rank):
   if only and not related:continue
   item=E.SubElement(c,'item')
   put(item,'title','【'+name+'】'+re.sub('^(中国科学院自然科学史研究所|中国科学院声学研究所|山西大学|太原市)','',title))
   put(item,'description',date+' · '+summary);put(item,'link',link);put(item,'guid',link+'#institution')
   put(item,'pubDate',eu.format_datetime(dt.datetime.fromisoformat(date+'T00:00:00+08:00')))
- if not c.findall('item'):raise RuntimeError('无可用条目，保留上次部署')
+ if not rows:raise RuntimeError('无可用条目，保留上次部署')
 
  base='https://heyeruoqi.github.io/talent-rss/'+file
  now=dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
@@ -88,6 +89,7 @@ for file,only in [('all',False),('major',True)]:
   put(entry,'summary',i.findtext('description'))
  save(atom,'.atom')
 cards=[]
-for url,(date,name,title,summary,_) in sorted(rows.items(),key=lambda x:x[1][0],reverse=True):
+for url,(date,name,title,summary,_) in sorted(rows.items(),key=rank):
  cards.append(f'<article><small>{escape(name)}　·　{date}</small><h2>{escape(title)}</h2><p>{escape(summary)}</p><a href="{escape(url,quote=True)}">阅读官网原文 ↗</a></article>')
-Path('public/index.html').write_text("""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>博士与高层次人才招聘</title><style>body{margin:0 auto;padding:36px 20px;max-width:640px;background:#f5f4ec;color:#183633;font:16px/1.8 system-ui}h1{font: bold 28px serif}h2{font-size:20px;line-height:1.5}small{color:#586861}article{background:white;border-radius:18px;padding:22px;margin:20px 0}a{display:inline-block;padding:9px 16px;background:#15584d;color:white;border-radius:24px;text-decoration:none}p{overflow-wrap:anywhere}</style><main><small>研究与招聘　/　专业简报</small><h1>博士与高层次人才招聘</h1><small>更新于北京时间 """+now.astimezone(dt.timezone(dt.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M')+'</small>'+''.join(cards)+'<small>综合招聘不保证专业对口。报名时间与专业要求以原公告为准。</small></main></html>',encoding='utf8')
+Path('public/index.html').write_text("""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>博士与高层次人才招聘</title><style>body{margin:0 auto;padding:36px 20px;max-width:640px;background:#f5f4ec;color:#183633;font:16px/1.8 system-ui}h1{font: bold 28px serif}h2{font-size:20px;line-height:1.5}small{color:#586861}article{background:white;border-radius:18px;padding:22px;margin:20px 0}a{display:inline-block;padding:9px 16px;background:#15584d;color:white;border-radius:24px;text-decoration:none}p{overflow-wrap:anywhere}</style><main><small>研究与招聘　/　专业简报</small><h1>博士与高层次人才招聘</h1><small>更新于北京时间 """+now.astimezone(dt.timezone(dt.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M')+'</small>'+''.join(cards)+directory+'<small>综合招聘不保证专业对口。报名时间与专业要求以原公告为准。</small></main></html>',encoding='utf8')
+
