@@ -2,7 +2,8 @@ name: Talent RSS
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 0,6,12 * * *'
+    - cron: '17 * * * *'
+concurrency: talent-rss
 permissions:
   contents: read
   pages: write
@@ -17,7 +18,17 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install beautifulsoup4 openpyxl xlrd pypdf
-      - run: python feed.py
+      - uses: actions/cache@v4
+        with:
+          path: state
+          key: notices-v1-${{ github.run_id }}
+          restore-keys: notices-v1-
+      - name: Refresh public notices
+        env:
+          GRAD_MONTH: ${{ vars.GRAD_MONTH }}
+        run: |
+          if [[ "${{ github.event_name }}" == "schedule" && $(date -u +%H) != @(00|06|12) ]]; then export FULL=no; fi
+          python feed.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

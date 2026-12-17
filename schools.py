@@ -70,6 +70,7 @@ def detail(pair):
   m=re.search('科学技术史|声学史|建筑声学|噪声控制|声学测量|声信号处理',line)
   if m:hits.append(line[max(0,m.start()-18):m.end()+30])
  if not hits and i not in priority:return
+ if re.search('仅限医学|仅限临床|仅限体育',text) and not hits:return
  tag='专业线索' if hits else '综合招聘'
  info=('原文提及：'+hits[0] if hits else '未确认科学技术史专业，请核对岗位表。')
  details=[x.strip() for x in re.split('[。；]',text) if re.search('报名时间|报名截止|共招聘|招聘.*?名博士|报名日期',x) and len(x)<160]
@@ -94,7 +95,7 @@ def provincial(count):
   try:s=doc(base+('index_%d.shtml'%i if i else ''))
   except Exception:return {}
   out={}
-  for a in s.select('a[href*="/t2026"],a[href*="/t2027"]'):
+  for a in s.select('a[href*="/t20"]'):
    t=re.sub(r'\s+','',a.get_text(strip=True))
    if '博士' not in t or '招聘' not in t or re.search('补充公告|公示|成绩|医院|名单|考试|面试|取消|体检|笔试',t):continue
    for j,(name,_,_) in enumerate(schools):
@@ -114,9 +115,15 @@ def provincial(count):
   body=re.sub('[ \t\r]','',body)
   m=re.search('科学技术史|科技史|声学史|建筑声学|噪声控制|声学测量|声信号处理|(?<![0-9])0712(?:00)?(?![0-9])',body)
   print(schools[i][0],u,len(body),body[m.start()-30:m.end()+40] if m else '-',flush=True)
-  if m and not m[0].isdigit():
+  broad=re.search('(?:、|，| )理学[、，（(]|专业不限|不限专业',body)
+  if (m and not m[0].isdigit()) or broad:
    day=dt.datetime.strptime(re.search('/t(20[0-9]{6})_',u)[1],'%Y%m%d').date().isoformat()
-   return u,(day,schools[i][0],t.removeprefix(schools[i][0]),'专业线索：'+body[max(0,m.start()-18):m.end()+48],True)
+   specific=m and not m[0].isdigit()
+   spot=m if specific else broad
+   when=re.search('报名时间.{0,55}',body)
+   info=('专业线索：' if specific else '门类线索，未确认具体方向：')+body[max(0,spot.start()-16):spot.end()+32]
+   if when:info+='。'+when[0]
+   return u,(day,schools[i][0],t.removeprefix(schools[i][0]),info,bool(specific))
  with cf.ThreadPoolExecutor(4) as pool:
   pairs={}
   for batch in pool.map(listing,range(count)):pairs.update(batch)
